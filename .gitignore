@@ -1,0 +1,9 @@
+# 공개할 파일만 허용한다
+*
+!.gitignore
+!.nojekyll
+!index.html
+!styles.css
+!script.js
+!assets/
+!assets/logo.png
