@@ -96,4 +96,42 @@ reducedMotion.addEventListener('change', syncToggle);
 motionToggle.addEventListener('click', () => {
   const paused = document.documentElement.classList.toggle('paused');
   motionToggle.querySelector('span').textContent = paused ? '움직임 다시 켜기' : '움직임 멈추기';
+  syncVideo();
+});
+
+// ---------- 모델 설정 영상: 보일 때만 자동 재생 ----------
+const video = document.querySelector('.model-video');
+let videoVisible = false;
+let stoppedByUser = false;
+let autoPausing = false;
+
+function syncVideo() {
+  const allowed = !reducedMotion.matches && !document.documentElement.classList.contains('paused');
+  if (videoVisible && allowed && !stoppedByUser) {
+    video.play().catch(() => {}); // 자동 재생이 막히면 재생 버튼으로 볼 수 있다
+  } else if (!video.paused && (!videoVisible || !allowed)) {
+    autoPausing = true;
+    video.pause();
+  }
+}
+
+// 직접 멈춘 영상은 다시 자동 재생하지 않는다
+video.addEventListener('pause', () => {
+  if (!autoPausing) stoppedByUser = true;
+  autoPausing = false;
+});
+video.addEventListener('play', () => { stoppedByUser = false; });
+reducedMotion.addEventListener('change', syncVideo);
+new IntersectionObserver(([entry]) => {
+  videoVisible = entry.isIntersecting;
+  syncVideo();
+}, { threshold: 0.5 }).observe(video);
+
+// 자막은 화면을 가리지 않도록 영상 아래 줄에 표시한다 (문구: assets/select-model.vtt)
+const captions = video.textTracks[0];
+const captionLine = document.querySelector('.model-caption');
+captions.mode = 'hidden';
+captions.addEventListener('cuechange', () => {
+  const cue = captions.activeCues?.[0];
+  if (cue) captionLine.textContent = cue.text;
 });
